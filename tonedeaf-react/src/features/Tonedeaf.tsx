@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useDownload } from '~/hooks/useDownload';
 
 import { Boundary } from '~/components/Boundary';
@@ -18,11 +19,28 @@ import { Load } from '~/components/Load';
 import { Config } from '~/util/Config.ts';
 import { useLogin } from '~/hooks/useLogin';
 import { useTonedeafStore } from '~/hooks/useTonedeafStore';
-import { useIsDemo } from '~/hooks/useIsDemo';
+
+const termsVersion = '2027-01-07';
+const acceptedTermsKey = 'tonedeaf-accepted-terms';
 
 export const Tonedeaf = () => {
-    const { isDemo } = useIsDemo();
-    const { status, authError, retry, signOut, exitDemo } = useLogin();
+    const { status, authError, retry, signOut } = useLogin();
+    const [acceptedTerms, setAcceptedTerms] = useState(() => {
+        try {
+            return window.localStorage.getItem(acceptedTermsKey) === termsVersion;
+        } catch {
+            return false;
+        }
+    });
+
+    function acceptTerms() {
+        setAcceptedTerms(true);
+        try {
+            window.localStorage.setItem(acceptedTermsKey, termsVersion);
+        } catch {
+            // The user can still continue for this page session.
+        }
+    }
 
     const navIndex = useTonedeafStore((state) => state.navIndex);
     const setNavIndex = useTonedeafStore((state) => state.setNavIndex);
@@ -59,7 +77,7 @@ export const Tonedeaf = () => {
     };
 
     function renderApp() {
-        if (isDemo || status === 'signed-in') {
+        if (status === 'signed-in' && acceptedTerms) {
             return (
                 <main className='main'>
                     <Nav
@@ -67,7 +85,7 @@ export const Tonedeaf = () => {
                         index={navIndex}
                         onChange={setNavIndex}
                         options={Config.NAV_OPTIONS}
-                        onLogout={isDemo ? exitDemo : () => void signOut()}
+                        onLogout={() => void signOut()}
                     />
                     <Boundary fallback={<label className='large bold'>Something went wrong!</label>}>
                         {getContent()}
@@ -86,6 +104,8 @@ export const Tonedeaf = () => {
                 sessionUnavailable={status === 'unavailable'}
                 logoutFailed={status === 'logout-failed'}
                 onRetry={retry}
+                onAcceptTerms={acceptTerms}
+                onDisconnect={status === 'signed-in' ? () => void signOut() : undefined}
             />
         );
     }

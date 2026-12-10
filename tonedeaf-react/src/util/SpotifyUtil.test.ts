@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import SpotifyWebApi from 'spotify-web-api-js';
 import { logout, restoreSession, SessionUnavailableError } from '~/service/AuthService';
-import { createPlaylist, getProfile, getTopTracks } from '~/util/SpotifyUtil';
+import { createPlaylist, getFeatures, getProfile, getTopTracks, SpotifyAccessDeniedError } from '~/util/SpotifyUtil';
 
 vi.unmock('~/util/SpotifyUtil');
 vi.mock('spotify-web-api-js', () => ({
@@ -9,6 +9,7 @@ vi.mock('spotify-web-api-js', () => ({
         setAccessToken() {}
         getMe() {}
         getMyTopTracks() {}
+        getAudioFeaturesForTracks() {}
         createPlaylist() {}
         addTracksToPlaylist() {}
     },
@@ -18,6 +19,7 @@ const sdk = {
     setAccessToken: vi.spyOn(SpotifyWebApi.prototype, 'setAccessToken'),
     getMe: vi.spyOn(SpotifyWebApi.prototype, 'getMe'),
     getMyTopTracks: vi.spyOn(SpotifyWebApi.prototype, 'getMyTopTracks'),
+    getAudioFeaturesForTracks: vi.spyOn(SpotifyWebApi.prototype, 'getAudioFeaturesForTracks'),
     createPlaylist: vi.spyOn(SpotifyWebApi.prototype, 'createPlaylist'),
     addTracksToPlaylist: vi.spyOn(SpotifyWebApi.prototype, 'addTracksToPlaylist'),
 };
@@ -101,7 +103,7 @@ test('a second 401 stops request recovery', async () => {
 
     await expect(getProfile()).rejects.toThrow('Failed to fetch user profile');
     expect(sdk.getMe).toHaveBeenCalledTimes(2);
-    expect(logError).toHaveBeenCalledOnce();
+    expect(logError).not.toHaveBeenCalled();
     expect(fetchAuth).toHaveBeenCalledTimes(2);
 });
 
@@ -144,4 +146,14 @@ test('a Spotify read remains retryable after the refresh response body disconnec
 
     await expect(getTopTracks(2)).resolves.toEqual([]);
     expect(sdk.getMyTopTracks).toHaveBeenCalledOnce();
+});
+
+test('Spotify request handling preserves a forbidden Audio Features response', async () => {
+    const fetchAuth = vi.fn().mockResolvedValueOnce(sessionResponse('fixture-token'));
+    vi.stubGlobal('fetch', fetchAuth);
+    sdk.getAudioFeaturesForTracks.mockRejectedValueOnce(spotifyError(403));
+    await restoreSession();
+
+    await expect(getFeatures(['fixture-track'])).rejects.toBeInstanceOf(SpotifyAccessDeniedError);
+    expect(fetchAuth).toHaveBeenCalledOnce();
 });

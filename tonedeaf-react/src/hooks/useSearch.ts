@@ -1,48 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
-import { search } from "~/util/SpotifyUtil";
+import { useQuery } from '@tanstack/react-query';
+import { search } from '~/util/SpotifyUtil';
 
-const searchCache = new Map<string, SpotifyApi.TrackObjectFull[] | SpotifyApi.ArtistObjectFull[]>();
-
-/**
- * Retrieve search results for query
- * @param query -- value to search
- * @param searchIndex -- 0 = artists, 1 = tracks
- */
-export function useSearch(query: string = '', searchIndex: number, delay = 500) {
-    const timeoutRef = useRef<NodeJS.Timeout>(null);
-
+export function useSearch(query: string, searchIndex: number, delay = 500) {
     const { data, isLoading } = useQuery({
-        queryKey: [query, searchIndex, 'search'],
-        queryFn: async () => {
-            if (query.trim() === '') {
-                return []
-            }
+        queryKey: ['search', query, searchIndex],
+        enabled: query.trim() !== '',
+        staleTime: Infinity,
+        queryFn: async ({ signal }) => {
+            await new Promise<void>((resolve, reject) => {
+                const timer = window.setTimeout(() => {
+                    signal.removeEventListener('abort', cancel);
+                    resolve();
+                }, delay);
 
-            const searchCacheKey = query + '_' + searchIndex;
-            if (searchCache.has(searchCacheKey)) {
-                return searchCache.get(searchCacheKey);
-            }
+                function cancel() {
+                    window.clearTimeout(timer);
+                    reject(signal.reason);
+                }
 
-            async function debouncedSearch() {
-                const searchResults = await search(query, searchIndex);
-                searchCache.set(searchCacheKey, searchResults);
-                timeoutRef.current = null;
-                return searchResults
-            }
-
-            // Debounce search term
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-            }
-            return await new Promise<Awaited<ReturnType<typeof search>>>((resolve) => {
-                timeoutRef.current = setTimeout(async () => {
-                    const results = await debouncedSearch();
-                    resolve(results)
-                }, timeoutRef.current ? delay : 0);
+                signal.addEventListener('abort', cancel, { once: true });
             });
-        }
-    })
+            signal.throwIfAborted();
+            return search(query, searchIndex);
+        },
+    });
 
-    return { data, isLoading }
+    return { data, isLoading };
 }

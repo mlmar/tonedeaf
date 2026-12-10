@@ -31,8 +31,6 @@ export const Config = {
     SHARE_TEXT_ARTISTS: ['My top artists', 'My top artists in the last 6 months', 'My top artists in the last month'],
     SHARE_TEXT_TRACKS: ['My top tracks', 'My top tracks in the last 6 months', 'My top tracks in the last month'],
 
-    CHART_COLS: ['acousticness', 'danceability', 'energy', 'valence'],
-
     SUMMARY_TEXT: [
         'long term',
         'last six months',
@@ -43,7 +41,6 @@ export const Config = {
 
     STATUS_MESSAGE: {
         PLAYLIST_CREATED: 'Playlist Created',
-        CLIPBOARD: 'Copied to Clipboard',
-        SIGN_IN: 'Sign in to use this feature'
+        CLIPBOARD: 'Copied to Clipboard'
     }
 }

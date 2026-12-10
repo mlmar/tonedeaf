@@ -9,7 +9,6 @@ import { Load } from '~/components/Load';
 import { SpotifyReadRetry } from '~/components/SpotifyReadRetry';
 
 import { Config } from '~/util/Config.js';
-import { useIsDemo } from '~/hooks/useIsDemo.ts';
 import { useTonedeafStore } from '~/hooks/useTonedeafStore.js';
 import { useRecentViewState } from '~/hooks/useRecentViewState.js';
 
@@ -17,7 +16,6 @@ import { useRecentViewState } from '~/hooks/useRecentViewState.js';
   Display users most recent 50 tracks
 */
 export const RecentPage = () => {
-    const { isDemo } = useIsDemo();
     const userInfo = useUserInfo();
     const setAlertText = useTonedeafStore((state) => state.setAlertText);
 
@@ -25,11 +23,6 @@ export const RecentPage = () => {
     const { data: tracks, error, isFetching, refetch } = useRecent();
 
     const handleCreatePlaylist = async () => {
-        if (isDemo) {
-            setAlertText(Config.STATUS_MESSAGE.SIGN_IN);
-            return;
-        }
-
         if (!userInfo || !tracks) {
             return;
         }

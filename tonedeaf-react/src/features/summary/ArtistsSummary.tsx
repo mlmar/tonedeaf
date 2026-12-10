@@ -16,11 +16,9 @@ export const ArtistSummary = ({ index, onArtistClick, onGenreClick }: ArtistSumm
 
     const topGenres = () => {
         if (artistsInfo.artists && artistsInfo.genres.length > 0) {
-            const first = artistsInfo?.genres[0];
             const genres = artistsInfo?.genres.slice(1, Config.TOP_GENRES_LIMIT + 1).map((item, i) => (
                 <label className='flex-col big bold' key={i + item.genre} onClick={() => onGenreClick(item.genre)}>
                     <span> {item.genre} </span>
-                    <span className='bold'>{((item.total / first.total) * 100).toFixed(1)}%</span>
                 </label>
             ));
 
@@ -37,9 +35,8 @@ export const ArtistSummary = ({ index, onArtistClick, onGenreClick }: ArtistSumm
                         })}
                     </div>
                     <p className='large bold inactive'>
-                        you listened to artists from
-                        <span className='white'>&nbsp;{artistsInfo?.genres?.length - 1}&nbsp;</span>
-                        genres &mdash; these were your favorites
+                        <span className='white'>{artistsInfo.genres.length - 1}</span>
+                        {' genres tagged on your top artists'}
                     </p>
                     <div className='stats flex-wrap genres'> {genres} </div>
                 </div>

@@ -72,7 +72,8 @@ test('logout clears account data and remains retryable when the server is unavai
     const { result, queryClient, fetchAuth } = setup(async () => sessionResponse());
     await waitFor(() => expect(result.current.status).toBe('signed-in'));
 
-    queryClient.setQueryData([false, 'user-info'], { id: 'previous-account' });
+    queryClient.setQueryData(['user-info'], { id: 'previous-account' });
+    queryClient.setQueryData(['search', 'private search', 0], ['cached search result']);
     useTonedeafStore.getState().setNavIndex(3);
     let savedTarget: string | null = null;
     fetchAuth.mockImplementationOnce(async () => {
@@ -85,7 +86,8 @@ test('logout clears account data and remains retryable when the server is unavai
     expect(result.current.status).toBe('logout-failed');
     expect(savedTarget).toBe(sessionId);
     expect(window.sessionStorage.getItem('tonedeaf-pending-logout')).toBe(sessionId);
-    expect(queryClient.getQueryData([false, 'user-info'])).toBeUndefined();
+    expect(queryClient.getQueryData(['user-info'])).toBeUndefined();
+    expect(queryClient.getQueryData(['search', 'private search', 0])).toBeUndefined();
     expect(useTonedeafStore.getState().navIndex).toBe(0);
 
     fetchAuth.mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -114,19 +116,4 @@ test('startup resumes a saved logout once before restoring any session', async (
     await waitFor(() => expect(result.current.status).toBe('signed-out'));
     expect(fetchAuth).toHaveBeenCalledTimes(2);
     expect(window.sessionStorage.getItem('tonedeaf-pending-logout')).toBeNull();
-});
-
-test.each([
-    [401, 'signed-out'],
-    [503, 'unavailable'],
-] as const)('exiting demo after a startup %i returns to %s', async (responseStatus, loginStatus) => {
-    const { result, fetchAuth } = setup(async () => new Response(null, { status: responseStatus }));
-    await waitFor(() => expect(result.current.status).toBe(loginStatus));
-
-    act(() => useTonedeafStore.getState().setIsDemo(true));
-    act(() => result.current.exitDemo());
-
-    expect(result.current.status).toBe(loginStatus);
-    expect(useTonedeafStore.getState().isDemo).toBe(false);
-    expect(fetchAuth).toHaveBeenCalledOnce();
 });

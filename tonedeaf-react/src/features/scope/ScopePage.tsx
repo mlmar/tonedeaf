@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type ReactElement } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { getSearchRecs, createPlaylist } from '~/util/SpotifyUtil';
 
 import { Options } from '~/components/Options';
@@ -8,9 +8,9 @@ import { TrackCard } from '~/features/track/TrackCard';
 import { NowPlaying } from '~/features/user/NowPlaying';
 
 import { Load } from '~/components/Load';
+import { SpotifyReadRetry } from '~/components/SpotifyReadRetry';
 
 import { Config } from '~/util/Config';
-import { useIsDemo } from '~/hooks/useIsDemo.ts';
 import { useNowPlaying, useUserInfo } from '~/hooks/SpotifyHooks';
 import { useSearch } from '~/hooks/useSearch';
 import { useTonedeafStore } from '~/hooks/useTonedeafStore';
@@ -23,10 +23,10 @@ const PLAYLIST_OPTIONS = ['Create Playlist', 'Reroll'];
 const PLAYLIST_OPTIONS_TEMP = ['Create Playlist'];
 
 type SearchResult = SpotifyApi.ArtistObjectFull | SpotifyApi.TrackObjectFull;
+type RecommendationSeeds = { artistIds: string[]; trackIds: string[] };
 
 // Find recommendations from up to five selected artists and tracks.
 export const ScopePage = () => {
-    const { isDemo } = useIsDemo();
     const userInfo = useUserInfo();
     const setAlertText = useTonedeafStore((state) => state.setAlertText);
     const [viewIndex, setViewIndex] = useState(0);
@@ -40,12 +40,43 @@ export const ScopePage = () => {
     const { data: searchResults, isLoading } = useSearch(searchInput, searchIndex);
     const nowPlayingTrack = useNowPlaying();
 
+    const [lastRequest, setLastRequest] = useState<RecommendationSeeds | null>(null);
+    const [recommendationError, setRecommendationError] = useState<unknown>();
+    const [isFetchingRecommendations, setIsFetchingRecommendations] = useState(false);
+    const requestId = useRef(0);
+
+    const getRecommendations = async (seeds: RecommendationSeeds) => {
+        const id = ++requestId.current;
+        setLastRequest(seeds);
+        setTracks(null);
+        setRecommendationError(undefined);
+        setIsFetchingRecommendations(true);
+
+        try {
+            const recommendations = await getSearchRecs(seeds.artistIds, seeds.trackIds);
+            if (id === requestId.current) {
+                setTracks(recommendations);
+            }
+        } catch (error) {
+            if (id === requestId.current) {
+                setRecommendationError(error);
+            }
+        } finally {
+            if (id === requestId.current) {
+                setIsFetchingRecommendations(false);
+            }
+        }
+    };
+
     const handleViewClick = (index: number) => {
         setViewIndex(index);
 
         if (index === 1 && selected !== prevSelected) {
             setPrevSelected(selected);
-            getRecommendations();
+            void getRecommendations({
+                artistIds: selected.filter((item) => item.type === 'artist').map((artist) => artist.id),
+                trackIds: selected.filter((item) => item.type === 'track').map((track) => track.id),
+            });
         }
     };
 
@@ -56,15 +87,14 @@ export const ScopePage = () => {
             }
 
             const response = await createPlaylist(userInfo.id, 'tonedeaf scope tracks', tracks);
-
             if (response) setAlertText(Config.STATUS_MESSAGE.PLAYLIST_CREATED);
-        } else {
-            getRecommendations();
+        } else if (lastRequest) {
+            await getRecommendations(lastRequest);
         }
     };
 
-    const handleFindMore = async () => {
-        if (isDemo || !nowPlayingTrack) {
+    const handleFindMore = () => {
+        if (!nowPlayingTrack) {
             return;
         }
 
@@ -73,31 +103,13 @@ export const ScopePage = () => {
             return;
         }
 
-        const artistIds = artistID ? [artistID] : [];
-        const trackIds = trackID ? [trackID] : [];
-        const recommendations = await getSearchRecs(artistIds, trackIds);
-
-        setTracks(recommendations);
         setViewIndex(1);
         setSelected([]);
-    };
-
-    const getRecommendations = async () => {
-        setViewIndex(1);
-
-        const artistIds: string[] = [];
-        const trackIds: string[] = [];
-
-        selected.forEach((item) => {
-            if (item.type === 'artist') {
-                artistIds.push(item.id);
-            } else {
-                trackIds.push(item.id);
-            }
+        setPrevSelected(null);
+        void getRecommendations({
+            artistIds: artistID ? [artistID] : [],
+            trackIds: trackID ? [trackID] : [],
         });
-
-        const recommendations = await getSearchRecs(artistIds, trackIds);
-        setTracks(recommendations);
     };
 
     const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -251,8 +263,7 @@ export const ScopePage = () => {
                     view = (
                         <label className='medium bold'>No results found &mdash; Try changing up your selection.</label>
                     );
-                } else {
-                    // still searching
+                } else if (isFetchingRecommendations) {
                     view = <Load />;
                 }
                 break;
@@ -282,6 +293,19 @@ export const ScopePage = () => {
                 )}
             </div>
             {getView()}
+            {viewIndex === 1 && (
+                <SpotifyReadRetry
+                    error={recommendationError}
+                    isFetching={isFetchingRecommendations}
+                    onRetry={async () => {
+                        if (lastRequest) {
+                            await getRecommendations(lastRequest);
+                        }
+                    }}
+                    deniedMessage='Spotify recommendations are unavailable.'
+                    failureMessage='Tonedeaf couldn’t load recommendations.'
+                />
+            )}
         </div>
     );
 };
