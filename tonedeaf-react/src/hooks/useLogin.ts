@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { INITIAL_TONEDEAF_STATE, useTonedeafStore } from '~/hooks/useTonedeafStore';
 import { hasPendingLogout, logout, restoreSession, SessionEndedError, subscribeToSessionEnd } from '~/service/AuthService';
-import { HOME_URL } from '~/util/System';
 
 type LoginStatus = 'loading' | 'signed-in' | 'signed-out' | 'unavailable' | 'logout-failed';
 
@@ -17,7 +16,7 @@ function cleanCallbackUrl() {
     }
 }
 
-// Keep startup, logout, and demo navigation in sync with the browser session.
+// Keep startup and logout in sync with the browser session.
 export function useLogin() {
     const queryClient = useQueryClient();
     const [status, setStatus] = useState<LoginStatus>('loading');
@@ -45,10 +44,6 @@ export function useLogin() {
         }
 
         const unsubscribe = subscribeToSessionEnd(() => {
-            if (useTonedeafStore.getState().isDemo) {
-                return;
-            }
-
             clearPrivateState();
             if (!hasPendingLogout() && statusRef.current !== 'logout-failed') {
                 updateStatus('signed-out');
@@ -126,11 +121,5 @@ export function useLogin() {
         setRetryCount((count) => count + 1);
     }
 
-    function exitDemo() {
-        queryClient.clear();
-        useTonedeafStore.setState(INITIAL_TONEDEAF_STATE);
-        window.history.replaceState(window.history.state, '', HOME_URL);
-    }
-
-    return { status, authError, retry, signOut, exitDemo };
+    return { status, authError, retry, signOut };
 }

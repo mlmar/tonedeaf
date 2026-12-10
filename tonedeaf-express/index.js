@@ -21,12 +21,6 @@ const app = express();
 app.use(cors()).use(cookieParser());
 
 /*
-  ENDPOINTS FOR DEMO SERVICE
-*/
-const demoEndpoints = require("./demo/endpoints.js");
-app.use("/api", demoEndpoints);
-
-/*
   ENDPOINTS FOR AUTH SERVICE
 */
 const authEndpoints = require("./auth/endpoints.js");

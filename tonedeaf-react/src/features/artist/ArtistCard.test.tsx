@@ -1,16 +1,15 @@
 import { test, expect } from 'vitest';
-import { getDemoData, renderWithProviders } from '~/test/testUtils';
+import { renderWithProviders } from '~/test/testUtils';
+import { spotifyFixtures } from '~/test/spotifyFixtures';
 import { ArtistCard } from '~/features/artist/ArtistCard';
 import { Config } from '~/util/Config';
 import { fireEvent } from '@testing-library/react';
-
-const demoData = getDemoData();
 
 /**
  * Verifies the ArtistCard renders the artist card with the expected information
  */
 test('Artist info is rendered properly in Artist Card', async () => {
-    const artist = demoData.artists[Config.TIME_FRAME_INDEX][0];
+    const artist = spotifyFixtures.artists[Config.TIME_FRAME_INDEX][0];
     let clickResponse = null;
     const screen = renderWithProviders(
         <ArtistCard

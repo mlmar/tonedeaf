@@ -1,4 +1,4 @@
-import { useTracksAndFeatures, useUserInfo } from '~/hooks/SpotifyHooks.ts';
+import { useAudioFeatures, useTopTracks, useUserInfo } from '~/hooks/SpotifyHooks.ts';
 import { createPlaylist } from '~/util/SpotifyUtil.js';
 
 import { Options } from '~/components/Options';
@@ -9,7 +9,6 @@ import { Load } from '~/components/Load';
 import { SpotifyReadRetry } from '~/components/SpotifyReadRetry';
 
 import { Config } from '~/util/Config.js';
-import { useIsDemo } from '~/hooks/useIsDemo.ts';
 import { useTrackViewState } from '~/hooks/useTrackViewState.js';
 import { useTonedeafStore } from '~/hooks/useTonedeafStore.js';
 import type { ImageExportProps } from '~/hooks/useDownload';
@@ -18,7 +17,6 @@ import type { ImageExportProps } from '~/hooks/useDownload';
   Display user's top tracks from a selected time range
 */
 export const TrackPage = ({ onDownloadClick = null, exportRef = null }: ImageExportProps) => {
-    const { isDemo } = useIsDemo();
     const userInfo = useUserInfo();
     const setAlertText = useTonedeafStore((state) => state.setAlertText);
 
@@ -28,19 +26,15 @@ export const TrackPage = ({ onDownloadClick = null, exportRef = null }: ImageExp
         setTrackTimeFrameIndex: setTimeFrameIndex,
         setTrackViewIndex: setViewIndex,
     } = useTrackViewState();
-    const { data: info, error, isFetching, refetch } = useTracksAndFeatures(timeFrameIndex);
+    const { data: tracks, error, isFetching, refetch } = useTopTracks(timeFrameIndex);
+    const audioFeatures = useAudioFeatures(tracks, viewIndex === 1);
 
     const handleCreatePlaylist = async () => {
-        if (isDemo) {
-            setAlertText(Config.STATUS_MESSAGE.SIGN_IN);
+        if (!userInfo || !tracks) {
             return;
         }
 
-        if (!userInfo || !info?.tracks) {
-            return;
-        }
-
-        const response = await createPlaylist(userInfo.id, 'tonedeaf top tracks', info.tracks);
+        const response = await createPlaylist(userInfo.id, 'tonedeaf top tracks', tracks);
         if (response) {
             setAlertText(Config.STATUS_MESSAGE.PLAYLIST_CREATED);
         }
@@ -56,7 +50,7 @@ export const TrackPage = ({ onDownloadClick = null, exportRef = null }: ImageExp
             default: // display grid view by default
                 return (
                     <div className='images' ref={exportRef} data-testid={`grid-${timeFrameIndex}`}>
-                        {info?.tracks?.map((track, i) => (
+                        {tracks?.map((track, i) => (
                             <ImageWrapper
                                 src={track?.album?.images?.[0]?.url}
                                 title={i + 1 + '. ' + track?.name}
@@ -70,10 +64,10 @@ export const TrackPage = ({ onDownloadClick = null, exportRef = null }: ImageExp
             case 1: // display list view
                 return (
                     <div className='cards' ref={exportRef} data-testid={`list-${timeFrameIndex}`}>
-                        {info?.tracks?.map((track, i) => (
+                        {tracks?.map((track, i) => (
                             <TrackCard
                                 track={{ ...track, rank: i + 1 }}
-                                features={info.features?.[i]}
+                                features={audioFeatures.data?.get(track.id)}
                                 key={track?.name + i}
                             />
                         ))}
@@ -106,13 +100,23 @@ export const TrackPage = ({ onDownloadClick = null, exportRef = null }: ImageExp
                     <Options title='Like These Tracks?' options={['Create Playlist']} onClick={handleCreatePlaylist} />
                 )}
             </header>
-            {info && getView()}
+            {tracks && getView()}
+            {viewIndex === 1 && (
+                <SpotifyReadRetry
+                    key={timeFrameIndex}
+                    error={audioFeatures.error}
+                    isFetching={audioFeatures.isFetching}
+                    onRetry={audioFeatures.refetch}
+                    deniedMessage='Track attributes are unavailable from Spotify.'
+                    failureMessage='Tonedeaf couldn’t load track attributes.'
+                />
+            )}
             <SpotifyReadRetry
-                key={timeFrameIndex}
+                key={`tracks-${timeFrameIndex}`}
                 error={error}
                 isFetching={isFetching}
                 onRetry={refetch}
-                fallback={!info && <Load />}
+                fallback={!tracks && <Load />}
             />
         </div>
     );

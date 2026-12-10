@@ -1,10 +1,9 @@
 import { test, expect } from 'vitest';
 import { fireEvent } from '@testing-library/react';
-import { getDemoData, renderWithProviders } from '~/test/testUtils';
+import { renderWithProviders } from '~/test/testUtils';
+import { spotifyFixtures } from '~/test/spotifyFixtures';
 import { ArtistPage } from '~/features/artist/ArtistPage';
 import { Config } from '~/util/Config';
-
-const demoData = getDemoData();
 
 /**
  * Verifies the ArtistPage renders the artist grid with the expected number of
@@ -17,7 +16,7 @@ test('Artist page loads Artist grid by default (1 month)', async () => {
     const timeFrameIndex = Config.TIME_FRAME_INDEX;
     const grid = await screen.findByTestId(`grid-${timeFrameIndex}`);
     expect(grid).toBeInTheDocument();
-    expect(grid.childNodes.length).toBe(demoData.artists[timeFrameIndex].length);
+    expect(grid.childNodes.length).toBe(spotifyFixtures.artists[timeFrameIndex].length);
 });
 
 test('Artist page loads Artist grid for 6 months', async () => {
@@ -26,7 +25,7 @@ test('Artist page loads Artist grid for 6 months', async () => {
     const timeFrameIndex = 1;
     fireEvent.click(screen.getByText(Config.TIME_OPTIONS[timeFrameIndex]));
     const grid = await screen.findByTestId(`grid-${timeFrameIndex}`);
-    expect(grid.childNodes.length).toBe(demoData.artists[timeFrameIndex].length);
+    expect(grid.childNodes.length).toBe(spotifyFixtures.artists[timeFrameIndex].length);
 });
 
 test('Artist page loads Artist grid for long term', async () => {
@@ -35,7 +34,7 @@ test('Artist page loads Artist grid for long term', async () => {
     const timeFrameIndex = 0;
     fireEvent.click(screen.getByText(Config.TIME_OPTIONS[timeFrameIndex]));
     const grid = await screen.findByTestId(`grid-${timeFrameIndex}`);
-    expect(grid.childNodes.length).toBe(demoData.artists[timeFrameIndex].length);
+    expect(grid.childNodes.length).toBe(spotifyFixtures.artists[timeFrameIndex].length);
 });
 
 /**
@@ -51,7 +50,7 @@ test('Artist page loads Artist list for default', async () => {
     fireEvent.click(screen.getByText(Config.TIME_OPTIONS[timeFrameIndex]));
     const list = await screen.findByTestId(`list-${timeFrameIndex}`);
     expect(list).toBeInTheDocument();
-    expect(list.childNodes.length).toBe(demoData.artists[timeFrameIndex].length);
+    expect(list.childNodes.length).toBe(spotifyFixtures.artists[timeFrameIndex].length);
 });
 
 test('Artist page loads Artist list for 6 months', async () => {
@@ -62,7 +61,7 @@ test('Artist page loads Artist list for 6 months', async () => {
     fireEvent.click(screen.getByText(Config.TIME_OPTIONS[timeFrameIndex]));
     const list = await screen.findByTestId(`list-${timeFrameIndex}`);
     expect(list).toBeInTheDocument();
-    expect(list.childNodes.length).toBe(demoData.artists[timeFrameIndex].length);
+    expect(list.childNodes.length).toBe(spotifyFixtures.artists[timeFrameIndex].length);
 });
 
 test('Artist page loads Artist list for long term', async () => {
@@ -73,7 +72,7 @@ test('Artist page loads Artist list for long term', async () => {
     fireEvent.click(screen.getByText(Config.TIME_OPTIONS[timeFrameIndex]));
     const list = await screen.findByTestId(`list-${timeFrameIndex}`);
     expect(list).toBeInTheDocument();
-    expect(list.childNodes.length).toBe(demoData.artists[timeFrameIndex].length);
+    expect(list.childNodes.length).toBe(spotifyFixtures.artists[timeFrameIndex].length);
 });
 
 /**
@@ -88,7 +87,7 @@ test('Artist page loads Genres by default (1 month)', async () => {
     await screen.findByTestId(`grid-${timeFrameIndex}`);
     const genres = await screen.findByTestId(`genres-${timeFrameIndex}`);
     expect(genres).toBeInTheDocument();
-    expect(genres.childNodes.length).toBe(demoData.genres[timeFrameIndex].length);
+    expect(genres.childNodes.length).toBe(spotifyFixtures.genres[timeFrameIndex].length);
 });
 
 test('Artist page loads Genres for 6 months', async () => {
@@ -99,7 +98,7 @@ test('Artist page loads Genres for 6 months', async () => {
     await screen.findByTestId(`grid-${timeFrameIndex}`);
     const genres = await screen.findByTestId(`genres-${timeFrameIndex}`);
     expect(genres).toBeInTheDocument();
-    expect(genres.childNodes.length).toBe(demoData.genres[timeFrameIndex].length);
+    expect(genres.childNodes.length).toBe(spotifyFixtures.genres[timeFrameIndex].length);
 });
 
 test('Artist page loads Genres for long term', async () => {
@@ -110,5 +109,5 @@ test('Artist page loads Genres for long term', async () => {
     await screen.findByTestId(`grid-${timeFrameIndex}`);
     const genres = await screen.findByTestId(`genres-${timeFrameIndex}`);
     expect(genres).toBeInTheDocument();
-    expect(genres.childNodes.length).toBe(demoData.genres[timeFrameIndex].length);
+    expect(genres.childNodes.length).toBe(spotifyFixtures.genres[timeFrameIndex].length);
 });

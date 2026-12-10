@@ -3,7 +3,7 @@
 <img src="https://user-images.githubusercontent.com/63682846/127954118-72b282c1-1ef1-42c6-814f-c39a5c35d8f3.png" width=550/> <img src="https://user-images.githubusercontent.com/63682846/127954200-9799b310-3892-49fd-b5ff-bac5f48c6719.png" width=143/>
 
 - [tonedeaf.vercel.app](https://tonedeaf.vercel.app)
-- **Requires a Spotify account to sign in but a demo is provided.**
+- **Requires a Spotify account to sign in.**
 - Display a summary of your top artists and tracks within a time range (long term, 6 months, 1 month)
 - Display your top 50 Artists/Tracks from a time range
 - Display your 50 most recently listened tracks
@@ -24,7 +24,7 @@
 ## Installation
 
 - Use Node.js 24 and run `npm ci` in both `tonedeaf-express` and `tonedeaf-react`.
-- Run `npm start` in `tonedeaf-express` to start the Node server for authentication and demo services.
+- Run `npm start` in `tonedeaf-express` to start the Node server for Spotify authentication.
 - Run `npm run dev` in `tonedeaf-react` and open `http://127.0.0.1:3000`. Register `http://127.0.0.1:8888/api/auth/callback` in Spotify for local sign-in. Use the loopback IP so the OAuth callback and app share the browser’s session cookies.
 - To serve a production build locally, run `npm run build` in `tonedeaf-react` and open `http://127.0.0.1:8888` with Express running.
 
