@@ -1,17 +1,16 @@
 import { test, expect } from 'vitest';
-import { getDemoData, renderWithProviders } from '~/test/testUtils';
+import { renderWithProviders } from '~/test/testUtils';
+import { spotifyFixtures } from '~/test/spotifyFixtures';
 import { TrackCard } from '~/features/track/TrackCard';
 import { Config } from '~/util/Config';
 import { fireEvent } from '@testing-library/react';
-
-const demoData = getDemoData();
 
 /**
  * Verifies the TrackCard renders the artist card with the expected information
  */
 test('Track info is rendered properly in Artist Card', async () => {
-    const track = demoData.tracks[Config.TIME_FRAME_INDEX][0];
-    const features = demoData.features[Config.TIME_FRAME_INDEX][0];
+    const track = spotifyFixtures.tracks[Config.TIME_FRAME_INDEX][0];
+    const features = spotifyFixtures.features[Config.TIME_FRAME_INDEX][0];
     let clickResponse = null;
     const screen = renderWithProviders(
         <TrackCard
@@ -35,8 +34,8 @@ test('Track info is rendered properly in Artist Card', async () => {
  * Verifies the TrackCard renders the artist card with the expected attributes
  */
 test('Track features info is rendered properly in Artist Card', async () => {
-    const track = demoData.tracks[Config.TIME_FRAME_INDEX][0];
-    const features = demoData.features[Config.TIME_FRAME_INDEX][0];
+    const track = spotifyFixtures.tracks[Config.TIME_FRAME_INDEX][0];
+    const features = spotifyFixtures.features[Config.TIME_FRAME_INDEX][0];
     const screen = renderWithProviders(<TrackCard track={track} features={features} />);
     const showAttributes = await screen.findByText('Show Attributes');
     expect(showAttributes).toBeInTheDocument();

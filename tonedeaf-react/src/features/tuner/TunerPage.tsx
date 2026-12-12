@@ -10,7 +10,6 @@ import { Load } from '~/components/Load';
 import { CHECK } from '~/util/IconUtil';
 
 import { Config } from '~/util/Config.js';
-import { useIsDemo } from '~/hooks/useIsDemo.ts';
 import { useTonedeafStore } from '~/hooks/useTonedeafStore.js';
 import { useGenreSeeds, useUserInfo } from '~/hooks/SpotifyHooks.js';
 import { SpotifyReadRetry } from '~/components/SpotifyReadRetry';
@@ -30,7 +29,6 @@ type RecommendationRequest = {
   Users can select up to 5 genres and edit preferred track attributes to get song recommendations
 */
 export const TunerPage = () => {
-    const { isDemo } = useIsDemo();
     const userInfo = useUserInfo();
     const setAlertText = useTonedeafStore((state) => state.setAlertText);
 
@@ -48,11 +46,6 @@ export const TunerPage = () => {
 
     // Fetch results on entry when the filters differ from the last request.
     const handleViewClick = (index: number) => {
-        if (index === 1 && isDemo) {
-            setAlertText(Config.STATUS_MESSAGE.PLAYLIST_CREATED);
-            return;
-        }
-
         setViewIndex(index);
 
         const equalSets = lastRequest?.genres.size === selected.size
@@ -218,7 +211,9 @@ export const TunerPage = () => {
                         error={genreSeedsQuery.error}
                         isFetching={genreSeedsQuery.isFetching}
                         onRetry={genreSeedsQuery.refetch}
-                        fallback={!genreSeeds && <Load />}
+                        deniedMessage='Spotify genre recommendations are unavailable.'
+                        failureMessage='Tonedeaf couldn’t load genre options.'
+                        fallback={!genreSeeds && genreSeedsQuery.isFetching && <Load />}
                     />
                 </>
             )}
@@ -233,7 +228,9 @@ export const TunerPage = () => {
                                 await getRecommendations(lastRequest);
                             }
                         }}
-                        fallback={!tracks && <Load />}
+                        deniedMessage='Spotify recommendations are unavailable.'
+                        failureMessage='Tonedeaf couldn’t load recommendations.'
+                        fallback={!tracks && isFetchingRecommendations && <Load />}
                     />
                 </>
             )}

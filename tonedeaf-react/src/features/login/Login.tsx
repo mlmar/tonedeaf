@@ -1,4 +1,4 @@
-import { useIsDemo } from '~/hooks/useIsDemo.ts';
+import { useState } from 'react';
 import { CHANGE_USER_URL, LOGIN_URL } from '~/util/System';
 
 type LoginProps = {
@@ -6,48 +6,82 @@ type LoginProps = {
     sessionUnavailable: boolean;
     logoutFailed: boolean;
     onRetry: () => void;
+    onAcceptTerms: () => void;
+    onDisconnect?: () => void;
 };
 
-export const Login = ({ authError, sessionUnavailable, logoutFailed, onRetry }: LoginProps) => {
-    const { setIsDemo } = useIsDemo();
+export const Login = ({
+    authError,
+    sessionUnavailable,
+    logoutFailed,
+    onRetry,
+    onAcceptTerms,
+    onDisconnect,
+}: LoginProps) => {
+    const [agreed, setAgreed] = useState(false);
 
-    if (logoutFailed) {
+    function connect(url: string) {
+        onAcceptTerms();
+        window.location.assign(url);
+    }
+
+    function renderActions() {
+        if (logoutFailed) {
+            return (
+                <>
+                    <p role='alert'>Tonedeaf couldn’t disconnect your Spotify account.</p>
+                    <button className='text-btn medium' onClick={onRetry}>Retry disconnect</button>
+                </>
+            );
+        }
+
+        if (sessionUnavailable) {
+            return (
+                <>
+                    <p role='alert'>Tonedeaf couldn’t check your Spotify session.</p>
+                    <button className='text-btn medium' onClick={onRetry}>Try again</button>
+                </>
+            );
+        }
+
         return (
-            <div className='login'>
-                <div className='primary flex-col'>
-                    <p role='alert'>Tonedeaf couldn’t end your session.</p>
-                    <button className='demo-btn medium' onClick={onRetry}>Retry logout</button>
-                </div>
-            </div>
+            <>
+                {authError && <p role='alert'>Spotify sign-in couldn’t be completed. Try signing in again.</p>}
+                {onDisconnect && <p>Review the terms to continue using Tonedeaf.</p>}
+                <label className='terms-acceptance'>
+                    <input type='checkbox' checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+                    I agree to the Terms of Use
+                </label>
+                {onDisconnect ? (
+                    <>
+                        <button className='login-btn large' disabled={!agreed} onClick={onAcceptTerms}>
+                            Continue to Tonedeaf
+                        </button>
+                        <button className='text-btn medium' onClick={onDisconnect}>Disconnect Spotify</button>
+                    </>
+                ) : (
+                    <>
+                        <button className='login-btn large' disabled={!agreed} onClick={() => connect(LOGIN_URL)}>
+                            Sign in with Spotify
+                        </button>
+                        <button className='text-btn medium' disabled={!agreed} onClick={() => connect(CHANGE_USER_URL)}>
+                            Change account
+                        </button>
+                    </>
+                )}
+            </>
         );
     }
 
     return (
         <div className='login'>
             <div className='primary flex-col'>
-                <label className='super'> tonedeaf </label>
-                {sessionUnavailable ? (
-                    <>
-                        <p role='alert'>Tonedeaf couldn’t check your Spotify session.</p>
-                        <button className='demo-btn medium' onClick={onRetry}>Try again</button>
-                    </>
-                ) : (
-                    <>
-                        {authError && <p role='alert'>Spotify sign-in couldn’t be completed. Try signing in again.</p>}
-                        <a href={LOGIN_URL} className='login-btn large'>sign in with Spotify</a>
-                    </>
-                )}
-                <div className='flex flex-middle'>
-                    {!sessionUnavailable && (
-                        <>
-                            <a href={CHANGE_USER_URL} className='demo-btn medium'>change account</a>
-                            <span className='spacer'> or </span>
-                        </>
-                    )}
-                    <button className='demo-btn medium' onClick={() => setIsDemo(true)}>
-                        try a demo
-                    </button>
+                <h1 className='super'>tonedeaf</h1>
+                <div className='legal-links'>
+                    <a href='/privacy.html' target='_blank' rel='noreferrer'>Privacy Policy</a>
+                    <a href='/terms.html' target='_blank' rel='noreferrer'>Terms of Use</a>
                 </div>
+                {renderActions()}
             </div>
             <div className='info flex-col'>
                 <label className='tiny'>This application is not developed by or affiliated with Spotify AB.</label>

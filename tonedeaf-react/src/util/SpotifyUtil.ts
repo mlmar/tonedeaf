@@ -39,16 +39,6 @@ export interface NowPlayingTrack {
 }
 
 /**
- * Average audio features object
- */
-export interface AudioFeatureAverages {
-    [key: string]: {
-        name: string;
-        total: number;
-    };
-}
-
-/**
  * Genre count object
  */
 export interface GenreCount {
@@ -130,13 +120,23 @@ async function requestSpotify<T>(request: () => Promise<T>): Promise<T> {
     return result;
 }
 
-// Keep session recovery actionable through reads that wrap SDK errors with context.
+export class SpotifyAccessDeniedError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'SpotifyAccessDeniedError';
+    }
+}
+
+// Keep session recovery and access denials actionable when adding request context.
 function throwSpotifyReadError(error: unknown, message: string): never {
     if (error instanceof SessionUnavailableError) {
         throw error;
     }
 
-    console.error(error);
+    if (error instanceof XMLHttpRequest && error.status === 403) {
+        throw new SpotifyAccessDeniedError(message);
+    }
+
     throw new Error(message);
 }
 
@@ -147,11 +147,9 @@ function throwSpotifyReadError(error: unknown, message: string): never {
  */
 export const getProfile = async (): Promise<SpotifyApi.CurrentUsersProfileResponse> => {
     try {
-        const response = await requestSpotify(() => spotifyWebApi.getMe());
-        return response;
+        return await requestSpotify(() => spotifyWebApi.getMe());
     } catch (error) {
-        console.error(error);
-        throw new Error('Failed to fetch user profile');
+        throwSpotifyReadError(error, 'Failed to fetch user profile');
     }
 };
 
@@ -274,105 +272,13 @@ export const getRecentTracks = async (): Promise<RecentTrack[]> => {
     }
 };
 
-/**
- * Extracts and formats track IDs into a comma-separated string
- * @param {SpotifyApi.TrackObjectFull[]} tracks - Array of track objects
- * @returns {string[]} Array of track IDs
- */
-const getIDS = (tracks: SpotifyApi.TrackObjectFull[]): string[] => {
-    return tracks.map((track: SpotifyApi.TrackObjectFull) => track.id);
-};
-
-/**
- * Calculates average audio features across multiple tracks
- * @param {SpotifyApi.TrackObjectFull[]} tracks - Array of track objects
- * @param {SpotifyApi.AudioFeaturesObject[]} features - Array of audio feature objects from Spotify API
- * @returns {AudioFeatureAverages} Object mapping audio feature names to their average values
- */
-const getAudioFeaturesAverages = (tracks: SpotifyApi.TrackObjectFull[], features: SpotifyApi.AudioFeaturesObject[]): AudioFeatureAverages => {
-    const length = features.length;
-
-    const averages: AudioFeatureAverages = {
-        acousticness: { name: "Acousticness", total: 0 },
-        danceability: { name: "Danceability", total: 0 },
-        duration: { name: "Duration (S)", total: 0 },
-        energy: { name: "Energy", total: 0 },
-        instrumentalness: { name: "Instrumentalness", total: 0 },
-        liveness: { name: "Liveness", total: 0 },
-        loudness: { name: "Loudness", total: 0 },
-        mode: { name: "Mode", total: 0 },
-        speechiness: { name: "Speechiness", total: 0 },
-        tempo: { name: "Tempo", total: 0 },
-        time_signature: { name: "Time Signature", total: 0 },
-        valence: { name: "Valence", total: 0 },
-        popularity: { name: "Popularity", total: 0 }, // only stat that isn't retrieved by audio features call
-    };
-
-    for (let i = 0; i < length; i++) {
-        averages.acousticness.total += features[i]?.acousticness;
-        averages.danceability.total += features[i]?.danceability;
-        averages.duration.total += features[i]?.duration_ms / 1000;
-        averages.energy.total += features[i]?.energy;
-        averages.instrumentalness.total += features[i]?.instrumentalness;
-        averages.liveness.total += features[i]?.liveness;
-        averages.loudness.total += features[i]?.loudness;
-        averages.mode.total += features[i]?.mode;
-        averages.speechiness.total += features[i]?.speechiness;
-        averages.tempo.total += features[i]?.tempo;
-        averages.time_signature.total += features[i]?.time_signature;
-        averages.valence.total += features[i]?.valence;
-        averages.popularity.total += tracks[i]?.popularity;
-    }
-
-    for (const attribute in averages) {
-        averages[attribute].total =
-            Math.round((averages[attribute].total / length) * 100) / 100;
-    }
-
-    if (DEV) console.log(averages);
-
-    return averages;
-};
-
-/**
- * Retrieves audio features for multiple tracks
- * @async
- * @param {SpotifyApi.TrackObjectFull[]} tracks - Array of track objects
- * @returns {Promise<SpotifyApi.AudioFeaturesObject[]>} Array of audio feature objects or null on error
- */
-export const getFeatures = async (tracks: SpotifyApi.TrackObjectFull[]): Promise<SpotifyApi.AudioFeaturesObject[]> => {
+/** Retrieves the available audio features for the supplied track IDs. */
+export const getFeatures = async (ids: string[]): Promise<(SpotifyApi.AudioFeaturesObject | null)[]> => {
     try {
-        const ids = getIDS(tracks);
-        const features = await requestSpotify(() => spotifyWebApi.getAudioFeaturesForTracks(ids));
-
-        if (DEV) console.log(features?.audio_features);
-
-        return features.audio_features;
+        const response = await requestSpotify(() => spotifyWebApi.getAudioFeaturesForTracks(ids));
+        return response.audio_features;
     } catch (error) {
         throwSpotifyReadError(error, 'Failed to fetch audio features');
-    }
-};
-
-/**
- * Retrieves top tracks along with their audio features and calculated averages
- * @async
- * @param {number} rangeIndex - Index into RANGES array for time range selection
- * @returns {Promise<Object>} Object containing tracks, features, and averages; or null on error
- */
-export const getTracksAndFeatures = async (
-    rangeIndex: number
-): Promise<{
-    tracks: SpotifyApi.TrackObjectFull[];
-    features: SpotifyApi.AudioFeaturesObject[];
-    averages: AudioFeatureAverages;
-}> => {
-    try {
-        const tracks = await getTopTracks(rangeIndex);
-        const features = await getFeatures(tracks ?? []);
-        const averages = getAudioFeaturesAverages(tracks ?? [], features ?? []);
-        return { tracks, features, averages };
-    } catch (error) {
-        throwSpotifyReadError(error, 'Failed to fetch tracks and features');
     }
 };
 
@@ -563,8 +469,7 @@ export const getGenreSeeds = async (): Promise<string[]> => {
 
         return genres?.genres;
     } catch (error) {
-        console.error(error);
-        throw (error);
+        throwSpotifyReadError(error, 'Failed to fetch genre seeds');
     }
 };
 
@@ -647,7 +552,6 @@ export const getSearchRecs = async (
 
         return response?.tracks;
     } catch (error) {
-        console.error(error);
-        throw new Error('Failed to fetch search recommendations')
+        throwSpotifyReadError(error, 'Failed to fetch search recommendations');
     }
 };

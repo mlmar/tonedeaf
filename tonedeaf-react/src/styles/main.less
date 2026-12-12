@@ -501,21 +501,27 @@ p {
         margin-bottom: 0.8rem;
     }
 
-    .demo-btn {
-        background: none;
-        color: var(--fg);
-        border: none;
-        text-decoration: underline;
+    .legal-links {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1rem;
+
+        a {
+            color: inherit;
+        }
     }
 
-    .login-btn:hover,
-    .demo-btn:hover {
+    .terms-acceptance {
+        margin-bottom: 1rem;
+    }
+
+    .login-btn:hover:not(:disabled) {
         color: var(--blue);
-        .transition(all, 1s);
     }
 
-    .spacer {
-        margin: 0 0.5rem;
+    button:disabled {
+        opacity: 0.65;
+        cursor: default;
     }
 }
 
@@ -643,56 +649,14 @@ p {
             margin-right: 0.5em;
         }
 
-        &:not(.list) label span:not(:first-child) {
-            align-items: flex-end;
-            color: var(--inactive);
-            font-size: 0.75em;
-            margin-top: 0.3em;
-        }
-
         button {
             margin-top: 1rem;
         }
-    }
-
-    .chart {
-        margin-right: var(--side-padding);
     }
 }
 
 .stats.genres > label {
     cursor: pointer;
-}
-
-/*** CHART ***/
-
-.chart {
-    .row {
-        align-items: center;
-
-        &:not(:last-child) {
-            margin-bottom: 0.5rem;
-        }
-
-        label {
-            width: 9em;
-            flex-shrink: 0;
-        }
-
-        .bar {
-            height: 0.5em;
-            overflow: visible;
-            align-items: center;
-        }
-
-        .color {
-            background: var(--inactive);
-            .rounded();
-            .transition(width);
-            height: 100%;
-            margin-right: 0.5rem;
-        }
-    }
 }
 
 /*** NOW PLAYING ***/

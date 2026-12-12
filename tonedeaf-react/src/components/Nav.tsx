@@ -53,7 +53,7 @@ export const Nav = ({ index, onChange, options, text, onLogout }: NavProps) => {
                     ))}
                 </span>
                 <button className='desktop' onClick={onLogout}>
-                    Logout
+                    Disconnect Spotify
                 </button>
             </>
         );
@@ -81,7 +81,7 @@ export const Nav = ({ index, onChange, options, text, onLogout }: NavProps) => {
                         </button>
                     ))}
                     <button disabled={!mobileMenuOpen} onClick={onLogout}>
-                        Logout
+                        Disconnect Spotify
                     </button>
                 </div>
             </div>
