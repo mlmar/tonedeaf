@@ -502,26 +502,19 @@ p {
     }
 
     .legal-links {
-        display: flex;
-        gap: 1rem;
-        margin-bottom: 1rem;
+        max-width: 36rem;
+        margin: 1rem 1rem 0;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        text-align: center;
 
         a {
             color: inherit;
         }
     }
 
-    .terms-acceptance {
-        margin-bottom: 1rem;
-    }
-
-    .login-btn:hover:not(:disabled) {
+    .login-btn:hover {
         color: var(--blue);
-    }
-
-    button:disabled {
-        opacity: 0.65;
-        cursor: default;
     }
 }
 
@@ -634,7 +627,7 @@ p {
     }
 
     .panel p {
-        margin-bottom: 1rem;
+        margin-block: 1rem;
     }
 
     .stats {
