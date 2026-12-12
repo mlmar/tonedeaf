@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId } from 'react';
 import { CHANGE_USER_URL, LOGIN_URL } from '~/util/System';
 
 type LoginProps = {
@@ -18,9 +18,14 @@ export const Login = ({
     onAcceptTerms,
     onDisconnect,
 }: LoginProps) => {
-    const [agreed, setAgreed] = useState(false);
+    const agreementId = useId();
+    const showAgreement = !logoutFailed && !sessionUnavailable;
+    const agreementActions = onDisconnect ? 'Continue to Tonedeaf' : 'Sign in with Spotify or Change account';
+    const termsLink = <a href='/terms.html' target='_blank' rel='noreferrer'>Terms of Use</a>;
+    const privacyLink = <a href='/privacy.html' target='_blank' rel='noreferrer'>Privacy Policy</a>;
 
     function connect(url: string) {
+        // Persist acceptance before handing off to Spotify.
         onAcceptTerms();
         window.location.assign(url);
     }
@@ -29,8 +34,8 @@ export const Login = ({
         if (logoutFailed) {
             return (
                 <>
-                    <p role='alert'>Tonedeaf couldn’t disconnect your Spotify account.</p>
-                    <button className='text-btn medium' onClick={onRetry}>Retry disconnect</button>
+                    <p role='alert'>Tonedeaf couldn’t log you out.</p>
+                    <button className='text-btn medium' onClick={onRetry}>Retry logout</button>
                 </>
             );
         }
@@ -44,31 +49,26 @@ export const Login = ({
             );
         }
 
+        // A restored session can be ended without accepting the terms.
+        if (onDisconnect) {
+            return (
+                <>
+                    <button className='login-btn large' aria-describedby={agreementId} onClick={onAcceptTerms}>
+                        Continue to Tonedeaf
+                    </button>
+                    <button className='text-btn medium' onClick={onDisconnect}>Logout</button>
+                </>
+            );
+        }
+
         return (
             <>
-                {authError && <p role='alert'>Spotify sign-in couldn’t be completed. Try signing in again.</p>}
-                {onDisconnect && <p>Review the terms to continue using Tonedeaf.</p>}
-                <label className='terms-acceptance'>
-                    <input type='checkbox' checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
-                    I agree to the Terms of Use
-                </label>
-                {onDisconnect ? (
-                    <>
-                        <button className='login-btn large' disabled={!agreed} onClick={onAcceptTerms}>
-                            Continue to Tonedeaf
-                        </button>
-                        <button className='text-btn medium' onClick={onDisconnect}>Disconnect Spotify</button>
-                    </>
-                ) : (
-                    <>
-                        <button className='login-btn large' disabled={!agreed} onClick={() => connect(LOGIN_URL)}>
-                            Sign in with Spotify
-                        </button>
-                        <button className='text-btn medium' disabled={!agreed} onClick={() => connect(CHANGE_USER_URL)}>
-                            Change account
-                        </button>
-                    </>
-                )}
+                <button className='login-btn large' aria-describedby={agreementId} onClick={() => connect(LOGIN_URL)}>
+                    Sign in with Spotify
+                </button>
+                <button className='text-btn medium' aria-describedby={agreementId} onClick={() => connect(CHANGE_USER_URL)}>
+                    Change account
+                </button>
             </>
         );
     }
@@ -77,11 +77,17 @@ export const Login = ({
         <div className='login'>
             <div className='primary flex-col'>
                 <h1 className='super'>tonedeaf</h1>
-                <div className='legal-links'>
-                    <a href='/privacy.html' target='_blank' rel='noreferrer'>Privacy Policy</a>
-                    <a href='/terms.html' target='_blank' rel='noreferrer'>Terms of Use</a>
-                </div>
+                {showAgreement && authError && <p role='alert'>Spotify sign-in couldn’t be completed. Try signing in again.</p>}
                 {renderActions()}
+                {showAgreement ? (
+                    <p className='legal-links' id={agreementId}>
+                        By choosing {agreementActions}, you agree to the {termsLink}.
+                        <br />
+                        See the {privacyLink}.
+                    </p>
+                ) : (
+                    <p className='legal-links'>{termsLink} · {privacyLink}</p>
+                )}
             </div>
             <div className='info flex-col'>
                 <label className='tiny'>This application is not developed by or affiliated with Spotify AB.</label>
